@@ -48,6 +48,12 @@ public sealed class FallenItemRecovery : MonoBehaviour
         }
         if (!atFloor) return;
 
+        ReturnToTrolly(true);
+    }
+
+    public void ReturnToTrolly(bool notify)
+    {
+        if (!_initialized || _home == null || _body == null || _grab.isSelected) return;
         _releaseFromTray?.Invoke(gameObject);
         transform.SetParent(_home, false);
         Vector3 position = _home.TransformPoint(_localPosition);
@@ -58,6 +64,7 @@ public sealed class FallenItemRecovery : MonoBehaviour
         _body.position = position;
         _body.rotation = rotation;
         _body.WakeUp();
-        _notice.Show();
+        if (notify && _notice != null)
+            _notice.Show();
     }
 }

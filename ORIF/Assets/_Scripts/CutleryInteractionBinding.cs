@@ -31,14 +31,20 @@ public sealed class CutleryInteractionBinding : MonoBehaviour
     private void OnGrab(SelectEnterEventArgs args)
     {
         if (_manager != null)
+        {
+            _manager.ReleaseTrayItem(_interactable.gameObject);
             _manager.HandleGrapEvent(_interactable.gameObject.tag);
+        }
     }
 
     private void OnRelease(SelectExitEventArgs args)
     {
         // Destruction/disable during cleanup is not a player placement.
         if (!args.isCanceled && _manager != null)
-            _manager.HandleReleaseEvent(_interactable.gameObject.tag);
+        {
+            if (_manager.TryStoreTrayItem(_interactable)) return;
+            _manager.HandleReleasedItem(_interactable.gameObject);
+        }
     }
 
     private void Unsubscribe()

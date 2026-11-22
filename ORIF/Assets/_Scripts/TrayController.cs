@@ -34,9 +34,7 @@ public sealed class TrayController
 
     public void HandlePalmGestureEnded()
     {
-        // A missing hand can end gesture recognition without an intentional closing gesture.
-        if (_isOpen && _hands.TryGetLeftPalmPose(out _))
-            Close();
+        Close();
     }
 
     public void UpdatePose()
@@ -44,11 +42,10 @@ public sealed class TrayController
         if (!_isOpen) return;
         if (!_hands.TryGetLeftPalmPose(out Pose hand))
         {
-            // Leave both pose and visibility unchanged so colliders and carried items stay supported.
+            // Inventory contents are hidden and retained together with the tray.
+            Close();
             return;
         }
-        Vector3 previousPosition = _tray.transform.position;
-        Quaternion previousRotation = _tray.transform.rotation;
         _tray.transform.rotation = hand.rotation * Quaternion.Euler(90, 0, 0);
         // Align the tray surface center to the palm, accounting for its actual scaled pivot.
         _tray.transform.position = hand.position - _tray.transform.TransformVector(_localCenter);
@@ -61,4 +58,11 @@ public sealed class TrayController
     {
         _carriedObjects.ClearAllReferences();
     }
+
+    public bool TryStore(UnityEngine.XR.Interaction.Toolkit.XRGrabInteractable item)
+        => _isOpen && _carriedObjects.TryStore(item);
+
+    public void ReleaseObject(GameObject item) => _carriedObjects.ReleaseObject(item);
+
+    public bool Contains(GameObject item) => _carriedObjects.Contains(item);
 }

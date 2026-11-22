@@ -1427,7 +1427,38 @@ public class GameManager : MonoBehaviour
     /// <param name="tag">The tag of the released cutlery object.</param>
     public void HandleReleaseEvent(string tag)
     {
-        _cutleryController.HandleRelease(tag, _selectedScenario, _lstInstantiatedPrefabs, _areCutleriesAllPlaced);
+        // Compatibility for existing Inspector events; runtime bindings pass the actual item.
+        foreach (GameObject item in GameObject.FindGameObjectsWithTag(tag))
+        {
+            if (item.GetComponent<XRGrabInteractable>() == null) continue;
+            HandleReleasedItem(item);
+            return;
+        }
+    }
+
+    internal void HandleReleasedItem(GameObject item)
+    {
+        _cutleryController.HandleRelease(item, _selectedScenario, _lstInstantiatedPrefabs, _areCutleriesAllPlaced);
+    }
+
+    internal bool TryStoreTrayItem(XRGrabInteractable item)
+    {
+        if (_gameStateRef != GameState.PlayScenario || gameEnded || _pauseController.IsOpen ||
+            _trayController == null || _placementLocks.IsLocked(_progress.MenuIndex, item.gameObject.tag))
+            return false;
+        // A table placement takes precedence over nearby tray inventory capture.
+        if (_lstInstantiatedPrefabs != null && _progress.MenuIndex < _lstInstantiatedPrefabs.Count &&
+            _lstInstantiatedPrefabs[_progress.MenuIndex].TryGetValue(item.gameObject.tag, out GameObject guide) &&
+            guide != null && Vector3.Distance(item.transform.position, guide.transform.position) <= CutleryPlacementValidator.DistanceThreshold)
+            return false;
+        if (!_trayController.TryStore(item)) return false;
+        SoundManager.Instance.PlayReleaseSound(item.gameObject.tag);
+        return true;
+    }
+
+    internal void ReleaseTrayItem(GameObject item)
+    {
+        _trayController?.ReleaseObject(item);
     }
 
 

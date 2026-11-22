@@ -57,10 +57,12 @@ public sealed class CutleryPlacementController
         return false;
     }
 
-    public void HandleRelease(string tag, Scenario scenario, List<Dictionary<string, GameObject>> placementGuides, bool allCutleriesPlaced)
+    public void HandleRelease(GameObject item, Scenario scenario, List<Dictionary<string, GameObject>> placementGuides, bool allCutleriesPlaced)
     {
         _scenario = scenario;
         _placementGuides = placementGuides;
+        if (item == null) return;
+        string tag = item.tag;
         Debug.Log("Released");
 
         if (allCutleriesPlaced) {
@@ -69,25 +71,20 @@ public sealed class CutleryPlacementController
         }
 
         SoundManager.Instance.PlayReleaseSound(tag);
-        var objects = GameObject.FindGameObjectsWithTag(tag);
-
-        if (objects.Length == 0)
-        {
-            Debug.Log($"There isn't any {tag}");
-            return;
-        }
 
         if (_scenario.mode == Scenario.Mode.Exam)
         {
-            _prepareExamRelease(objects[0]);
+            _prepareExamRelease(item);
         }
 
         if (!IsCutleryInMenu(tag))
         {
             if (!IsExtra(tag)) { 
-                AddActionForMissingCutlery(tag, objects[0]);
+                AddActionForMissingCutlery(tag, item);
                 return;
             }
+            _checkEnd();
+            return;
         }
 
         var pCutlery = _placementGuides[_progress.MenuIndex][tag];
@@ -97,16 +94,29 @@ public sealed class CutleryPlacementController
             return;
         }
 
-        var index = Helper.GetIndexOfObject(objects, pCutlery);
+        var objects = new[] { item, pCutlery };
 
         if (tag == "Plate")
         {
-            Helper.ShiftObjectsPositionBasedOnPlate(objects, _progress.MenuIndex, _placementGuides);
+            ShiftGuidesToPlate(item, pCutlery);
         }
 
         if (IsValid(objects, _scenario.menus[_progress.MenuIndex].cutleryToPlace[tag].placementOrderIndex, _progress.StepIndex))
         {
-            HandleValidCutlery(objects, index);
+            HandleValidCutlery(objects, 1);
+        }
+    }
+
+    private void ShiftGuidesToPlate(GameObject plate, GameObject guide)
+    {
+        if (Vector3.Distance(plate.transform.position, guide.transform.position) > CutleryPlacementValidator.DistanceThreshold)
+            return;
+        Vector3 delta = plate.transform.position - guide.transform.position;
+        delta.y = 0;
+        foreach (var entry in _placementGuides[_progress.MenuIndex])
+        {
+            if (entry.Value == null || entry.Key == "Table" || entry.Key == "Trolly") continue;
+            entry.Value.transform.position += delta;
         }
     }
 
@@ -143,6 +153,7 @@ public sealed class CutleryPlacementController
         var (distance, rotation) = CalculateDistanceAndRotation(objects);
         var result = CutleryPlacementValidator.Validate(_scenario, objects[0].tag,
             distance, rotation, pickedUpOrderIndex, currentOrderIndex);
+        Debug.Log($"Placement {objects[0].tag}: position={result.PositionCorrect}, rotation={result.RotationCorrect}, order={result.OrderCorrect}, distance={distance:F3}");
 
         Helper.LogValidationResults(distance, rotation, currentOrderIndex, pickedUpOrderIndex);
 

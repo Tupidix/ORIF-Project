@@ -33,11 +33,11 @@ public static class ScenarioInteractionController
         Material defaultCutleryMaterial, Material defaultGlassMaterial)
     {
         Material material = defaultCutleryMaterial;
-        int guideIndex = menuIndex % 2 != 0 ? 1 : 0;
         if (objects[0].tag.Contains("Glass")) material = defaultGlassMaterial;
         // Preserve the current plate material assignment during extraction.
         if (objects[0].tag.Contains("Plate")) material = defaultGlassMaterial;
-        Helper.RemoveCurrentItemMaterial(objects[guideIndex].GetComponent<MeshRenderer>(), material);
+        // The pair is explicit: [0] is always the real item, [1] its placement guide.
+        Helper.RemoveCurrentItemMaterial(objects[0].GetComponent<MeshRenderer>(), material);
         objects[0].GetComponent<Rigidbody>().mass = 9999;
     }
 }
