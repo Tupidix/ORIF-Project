@@ -15,11 +15,12 @@ public static class ScenarioEnvironmentCleanup
     }
 
     public static void ClearPlacedEnvironment(List<Dictionary<string, GameObject>> menus,
-        List<GameObject> reports)
+        IEnumerable<GameObject> reports)
     {
         if (menus != null)
             Helper.DestroyObjectsFromListOfDictionnaries(menus);
-        Helper.DestroyObjectsFromList(reports);
+        foreach (GameObject report in reports)
+            Object.Destroy(report);
         // Preserve immediate removal of table/menu roots before a same-frame rebuild.
         Helper.DestroyImmediateObjectsWithTag("Table");
         Helper.DestroyImmediateObjectsWithTag("Menu");

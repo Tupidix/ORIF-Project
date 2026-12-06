@@ -169,51 +169,6 @@ public class EndGameReport : MonoBehaviour
     /// <returns>A result string for display.</returns>
     private string EvaluateActionResult(ScenarioAction action, List<ScenarioAction> allActions, Scenario scenario, int menuIndex)
     {
-        if (!IsCutleryInMenu(action.tag, scenario, menuIndex))
-            return "Intrus";
-        int attemptCount = CountAttemptsForTag(action.tag, allActions) - 1;
-        if (IsActionIncorrect(action, attemptCount))
-            return "Incorrect";
-        return attemptCount.ToString();
-    }
-
-    /// <summary>
-    /// Returns whether a cutlery tag exists in the specified menu.
-    /// </summary>
-    /// <param name="tag">The cutlery tag to look for.</param>
-    /// <param name="scenario">The scenario data.</param>
-    /// <param name="menuIndex">The menu index.</param>
-    /// <returns>True if the tag is part of the menu.</returns>
-    private bool IsCutleryInMenu(string tag, Scenario scenario, int menuIndex)
-    {
-        return scenario.menus[menuIndex].cutleryToPlace.ContainsKey(tag);
-    }
-
-    /// <summary>
-    /// Returns whether an action is considered incorrect (zero attempts or any validation failure).
-    /// </summary>
-    /// <param name="action">The action to check.</param>
-    /// <param name="attemptCount">The number of attempts (excluding the default).</param>
-    /// <returns>True if the action is incorrect.</returns>
-    private bool IsActionIncorrect(ScenarioAction action, int attemptCount)
-    {
-        return attemptCount == 0 || !action.isOrderCorrect || !action.isRotationCorrect || !action.isPositionCorrect;
-    }
-
-    /// <summary>
-    /// Counts how many actions match a given tag in the action list.
-    /// </summary>
-    /// <param name="tag">The tag to count occurrences of.</param>
-    /// <param name="actions">The list of actions to search.</param>
-    /// <returns>The number of matching actions.</returns>
-    private int CountAttemptsForTag(string tag, List<ScenarioAction> actions)
-    {
-        int count = 0;
-        foreach (var action in actions)
-        {
-            if (action.tag == tag)
-                count++;
-        }
-        return count;
+        return ScenarioReportRules.EvaluateAction(action, allActions, scenario.menus[menuIndex]);
     }
 }

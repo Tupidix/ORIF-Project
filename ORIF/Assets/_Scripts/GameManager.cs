@@ -96,14 +96,13 @@ public class GameManager : MonoBehaviour
     // Game State and some references
     private static GameState _gameStateRef;
     private static GameObject _stepHelperRef;
-    private static GameObject _folderPaperRef;
     private GameObject _pTray;
     private TrayController _trayController;
     private static GameObject _timerRef;
     private static CountdownTimer _countdownTimer;
     private TransformSnapshot _tableTransform;
     private static List<Transform> _chairsTransform;
-    private static List<GameObject> _menuReports;
+    private ScenarioReportController _reports;
 
     // Game Objects
     [SerializeField]
@@ -131,7 +130,6 @@ public class GameManager : MonoBehaviour
     private GameObject _timer;
     [SerializeField]
     private GameObject _endGameReport;
-    private static GameObject _endGameReportRef;
     [SerializeField]
     private GameObject _celebrationEndGame;
     private static GameObject _celebrationEndGameRef;
@@ -284,7 +282,6 @@ public class GameManager : MonoBehaviour
         _culteriesInitialPosition = new Dictionary<string, Vector3>();
         _chairsTransform = new List<Transform>();
         _placementLocks.Reset();
-        _menuReports = new List<GameObject>();
         _instantiatedPrefabs = new Dictionary<string, GameObject>();
         _actionLog.Reset();
     }
@@ -299,7 +296,7 @@ public class GameManager : MonoBehaviour
         _celebrationEndGameTipRef = _celebrationEndGameTip;
         _celebrationEndGameRef = _celebrationEndGame;
         _timerRef = _timer;
-        _folderPaperRef = _folderPaper;
+        _reports = new ScenarioReportController(_folderPaper, _endGameReport, _actionLog);
         _defaultCutleryMaterialRef = _defaultCutleryMaterial;
         _defaultPlateMaterialRef = _defaultPlateMaterial;
         _defaultGlassMaterialRef = _defaultGlassMaterial;
@@ -445,74 +442,10 @@ public class GameManager : MonoBehaviour
     /// </summary>
     private void CreateEndGameReport()
     {
-        if (IsExamOrExpertMode())
-        {
-            HandleExamOrExpertMode();
-        }
-        else if (IsLearningOrBegginnerMode())
-        {
-            HandleLearningOrBegginnerMode();
-        }
-    }
-
-    /// <summary>
-    /// Returns whether the current scenario is in Exam mode or Expert Training mode.
-    /// </summary>
-    /// <returns>True if the scenario is Exam or Expert Training.</returns>
-    private bool IsExamOrExpertMode()
-    {
-        return _selectedScenario.mode == Scenario.Mode.Exam ||
-               (_selectedScenario.mode == Scenario.Mode.Training &&
-                _selectedScenario.level == Scenario.Level.Expert);
-    }
-
-    /// <summary>
-    /// Returns whether the current scenario is in Learning mode or Beginner Training mode.
-    /// </summary>
-    /// <returns>True if the scenario is Learning or Beginner Training.</returns>
-    private bool IsLearningOrBegginnerMode()
-    {
-        return _selectedScenario.mode == Scenario.Mode.Learning ||
-               (_selectedScenario.mode == Scenario.Mode.Training &&
-                _selectedScenario.level == Scenario.Level.Begginner);
-    }
-
-    /// <summary>
-    /// Instantiates the end-game report, stops the timer and populates it with scenario results
-    /// for Exam or Expert Training modes.
-    /// </summary>
-    private void HandleExamOrExpertMode()
-    {
-        print("Create end report");
-        _endGameReportRef = Instantiate(_endGameReport);
-        float countdownTimeDone = CalculateCountdownTimeDone();
-        _countdownTimer.StopCountdown();
-        _countdownTimer.StopTimer();
-        _endGameReportRef.GetComponent<EndGameReport>().GenerateEndGameReport(_selectedScenario, countdownTimeDone, _countdownTimer.ElapsedTime, _actionLog.Records, _endGameReportRef);
-    }
-
-    /// <summary>
-    /// Displays the celebration tip for Learning or Beginner Training modes.
-    /// </summary>
-    private void HandleLearningOrBegginnerMode()
-    {
-        _presentation.ShowCelebrationTip(true);
-    }
-
-    /// <summary>
-    /// Calculates the elapsed countdown time in seconds (total allowed minus remaining).
-    /// </summary>
-    /// <returns>The time spent on the countdown in seconds.</returns>
-    private float CalculateCountdownTimeDone()
-    {
-        if (_countdownTimer.RemainingSeconds <= 0)
-        {
-            return _selectedScenario.allowedTime * 60.0f;
-        }
-        else
-        {
-            return _selectedScenario.allowedTime * 60.0f - _countdownTimer.RemainingSeconds;
-        }
+        StopCountdownTimer();
+        _reports.CreateFinalReport(_selectedScenario, _countdownTimer);
+        if (ScenarioReportRules.ShowsCompletionTip(_selectedScenario))
+            _presentation.ShowCelebrationTip(true);
     }
 
     /// <summary>Reloads the scenario picker from the selected local or remote source.</summary>
@@ -1329,59 +1262,7 @@ public class GameManager : MonoBehaviour
     /// <param name="index">The menu index for position calculation and report tracking.</param>
     private void CreateFolderPaper(Scenario scenario, string menuName, Transform parent, int index)
     {
-        print("Create folder paper");
-        var pFolderPaper = Instantiate(_folderPaperRef, parent.transform);
-        var (position, rotation) = CalculateFolderPaperTransform(index, parent);
-        SetFolderPaperTransform(pFolderPaper, position, rotation);
-        GenerateFolderPaperReport(pFolderPaper, scenario, menuName);
-        _menuReports.Add(pFolderPaper);
-
-        UpdateReport(index);
-    }
-
-    /// <summary>
-    /// Computes the world position and Euler rotation for a folder paper based on the menu index.
-    /// Odd-indexed menus are mirrored to the opposite side of the table.
-    /// </summary>
-    /// <param name="index">The menu index (even = right side, odd = left side).</param>
-    /// <param name="parent">The table transform for position reference.</param>
-    /// <returns>A tuple of (world position, Euler rotation) for the folder paper.</returns>
-    private (Vector3 position, Vector3 rotation) CalculateFolderPaperTransform(int index, Transform parent)
-    {
-        var tmpPosition = new Vector3(0.52f, 0f, 0.45f);
-        var position = tmpPosition;
-        var tmpRotation = Vector3.zero;
-        if (index % 2 != 0)
-        {
-            tmpPosition *= -1;
-            position = new Vector3(tmpPosition.x, tmpPosition.y, tmpPosition.z);
-            tmpRotation = new Vector3(0, -180, 0);
-        }
-        var finalPosition = new Vector3(parent.position.x + position.x, 0.9125f, parent.position.z + position.z);
-        return (finalPosition, tmpRotation);
-    }
-
-    /// <summary>
-    /// Applies position and rotation to a folder paper GameObject.
-    /// </summary>
-    /// <param name="folderPaper">The folder paper to position.</param>
-    /// <param name="position">The world position to set.</param>
-    /// <param name="rotation">The Euler rotation to apply.</param>
-    private void SetFolderPaperTransform(GameObject folderPaper, Vector3 position, Vector3 rotation)
-    {
-        folderPaper.transform.position = position;
-        folderPaper.transform.rotation = Quaternion.Euler(rotation);
-    }
-
-    /// <summary>
-    /// Triggers the initial report generation on a folder paper's MissionRecap component.
-    /// </summary>
-    /// <param name="folderPaper">The folder paper GameObject containing the MissionRecap.</param>
-    /// <param name="scenario">The active scenario.</param>
-    /// <param name="menuName">The menu name for the report header.</param>
-    private void GenerateFolderPaperReport(GameObject folderPaper, Scenario scenario, string menuName)
-    {
-        folderPaper.GetComponent<MissionRecap>().generateReport(scenario, menuName);
+        _reports.CreateMenuReport(scenario, menuName, parent, index);
     }
 
     /// <summary>
@@ -1498,14 +1379,8 @@ public class GameManager : MonoBehaviour
     /// </summary>
     private void CheckCutleries()
     {
-        print("CheckCutleries");
-        int totalCutleriesToPlace = CalculateTotalCutleriesToPlace();
-        int totalLockedCutleries = CalculateTotalLockedCutleries();
-
-        if (totalLockedCutleries == totalCutleriesToPlace)
-        {
+        if (ScenarioCompletionEvaluator.AreAllCutleriesFinalized(_selectedScenario, _placementLocks))
             _areCutleriesAllPlaced = true;
-        }
     }
 
     /// <summary>
@@ -1523,53 +1398,12 @@ public class GameManager : MonoBehaviour
     /// on the table and within their placement areas.
     /// </summary>
     private void CheckExtras() {
-        print("CheckExtras");
-
-        Extra[] extras = _selectedScenario.extras;
-        print($"Extras {extras.Length}");
-        ExtraPlacementChecker[] extraPlacements = FindObjectsOfType<ExtraPlacementChecker>();
-        print($"extraPlacements {extraPlacements.Length}");
-
-        _areExtrasAllPlaced = true;
-
-        foreach (var extra in extras) 
+        ExtraPlacementChecker[] placements = FindObjectsOfType<ExtraPlacementChecker>();
+        _areExtrasAllPlaced = ScenarioCompletionEvaluator.AreExtrasCorrect(_selectedScenario, tag =>
         {
-            print($"Extra : {extra.tag}");
-            ExtraPlacementChecker extraPlacement = extraPlacements.FirstOrDefault(e => e.gameObject.CompareTag(extra.tag));
-            print($"Extra OBJ : {extraPlacement.name}");
-            print($"Checking {extra.tag} placement");
-            if (!extraPlacement.IsCorrectlyPlaced()) 
-            {
-                print($"Extra {extra.tag} is NOT correctly placed.");
-                _areExtrasAllPlaced = false;
-                break;
-            }
-        }
-
-        print("DONE");
-    }
-
-    /// <summary>
-    /// Calculates the total number of cutleries to place across all menus in the scenario.
-    /// </summary>
-    /// <returns>The total cutlery count.</returns>
-    private int CalculateTotalCutleriesToPlace()
- {
-        int total = 0;
-        foreach (var menu in _selectedScenario.menus)
-        {
-            total += menu.cutleryToPlace.Count;
-        }
-        return total;
-    }
-
-    /// <summary>
-    /// Calculates the total number of locked (validated) cutleries across all menus.
-    /// </summary>
-    /// <returns>The total locked cutlery count.</returns>
-    private int CalculateTotalLockedCutleries()
-    {
-        return _placementLocks.TotalLockedCount;
+            var placement = placements.FirstOrDefault(p => p.gameObject.CompareTag(tag));
+            return placement != null && placement.IsCorrectlyPlaced();
+        });
     }
 
     /// <summary>
@@ -1639,15 +1473,7 @@ public class GameManager : MonoBehaviour
     /// <returns>True if all placements are correct or the mode does not require validation.</returns>
     private bool ValidateMenusPlacement()
     {
-        if (_selectedScenario.mode != Scenario.Mode.Exam)
-            return true;
-
-        for (int i = 0; i < _placementLocks.MenuCount; i++)
-        {
-            if (!_placementLocks.IsMenuCorrect(i, _actionLog.GetLatestActions(i).Count))
-                return false;
-        }
-        return true;
+        return ScenarioCompletionEvaluator.AreMenusCorrect(_selectedScenario, _placementLocks, _actionLog);
     }
 
 
@@ -1668,8 +1494,7 @@ public class GameManager : MonoBehaviour
     /// <param name="menuIndex">The index of the menu whose report to update.</param>
     public void UpdateReport(int menuIndex)
     {
-        print($"Update report {menuIndex}");
-        _menuReports[menuIndex].GetComponent<MissionRecap>().UpdateReport(_selectedScenario, _selectedScenario.menus[menuIndex].name, _actionLog.GetLatestActions(menuIndex), _menuReports[menuIndex].GetComponent<RectTransform>(), menuIndex);
+        _reports.UpdateMenuReport(_selectedScenario, menuIndex);
     }
 
     /// <summary>
@@ -1773,9 +1598,9 @@ public class GameManager : MonoBehaviour
     private void DestroyAllInstantiatedObjects()
     {
         print("DestroyAllInstantiatedObjects");
-        ScenarioEnvironmentCleanup.ClearPlacedEnvironment(_lstInstantiatedPrefabs, _menuReports);
+        ScenarioEnvironmentCleanup.ClearPlacedEnvironment(_lstInstantiatedPrefabs, _reports.MenuReports);
+        _reports.ClearMenuReferences();
         _lstInstantiatedPrefabs = new List<Dictionary<string, GameObject>>();
-        _menuReports = new List<GameObject>();
     }
 
     /// <summary>Opens the tray when the left palm gesture is detected during play.</summary>
