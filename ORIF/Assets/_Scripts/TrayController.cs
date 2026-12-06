@@ -7,12 +7,14 @@ public sealed class TrayController
     private readonly HandInteractionController _hands;
     private readonly Vector3 _localCenter;
     private readonly TrayCollider _carriedObjects;
+    private readonly float _forwardOffset;
     private bool _isOpen;
 
-    public TrayController(GameObject tray, HandInteractionController hands)
+    public TrayController(GameObject tray, HandInteractionController hands, float forwardOffset)
     {
         _tray = tray;
         _hands = hands;
+        _forwardOffset = forwardOffset;
         _carriedObjects = tray.GetComponent<TrayCollider>();
         BoxCollider surface = tray.GetComponent<BoxCollider>();
         _localCenter = surface != null ? surface.center : Vector3.zero;
@@ -48,7 +50,8 @@ public sealed class TrayController
         }
         _tray.transform.rotation = hand.rotation * Quaternion.Euler(90, 0, 0);
         // Align the tray surface center to the palm, accounting for its actual scaled pivot.
-        _tray.transform.position = hand.position - _tray.transform.TransformVector(_localCenter);
+        _tray.transform.position = hand.position + hand.rotation * (Vector3.forward * _forwardOffset)
+            - _tray.transform.TransformVector(_localCenter);
         _carriedObjects.MoveCarriedObjectsWithTray();
         _hands.SetLeftHandVisible(false);
         _tray.SetActive(true);

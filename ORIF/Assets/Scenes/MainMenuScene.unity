@@ -11016,21 +11016,6 @@ PrefabInstance:
       objectReference: {fileID: 47651536}
     - target: {fileID: 6567676274134479327, guid: d157fd7620cdf5d4e999d6580e715f70,
         type: 3}
-      propertyPath: _fallenItemOffset.x
-      value: -0.25
-      objectReference: {fileID: 0}
-    - target: {fileID: 6567676274134479327, guid: d157fd7620cdf5d4e999d6580e715f70,
-        type: 3}
-      propertyPath: _fallenItemOffset.y
-      value: 1.5
-      objectReference: {fileID: 0}
-    - target: {fileID: 6567676274134479327, guid: d157fd7620cdf5d4e999d6580e715f70,
-        type: 3}
-      propertyPath: _fallenItemOffset.z
-      value: 0.25
-      objectReference: {fileID: 0}
-    - target: {fileID: 6567676274134479327, guid: d157fd7620cdf5d4e999d6580e715f70,
-        type: 3}
       propertyPath: _tipsExamMode
       value: 
       objectReference: {fileID: 1216461602}
@@ -11061,9 +11046,29 @@ PrefabInstance:
       objectReference: {fileID: 1809728773}
     - target: {fileID: 6567676274134479327, guid: d157fd7620cdf5d4e999d6580e715f70,
         type: 3}
+      propertyPath: _trayForwardOffset
+      value: 0.04
+      objectReference: {fileID: 0}
+    - target: {fileID: 6567676274134479327, guid: d157fd7620cdf5d4e999d6580e715f70,
+        type: 3}
       propertyPath: _celebrationEndGame
       value: 
       objectReference: {fileID: 1840220209}
+    - target: {fileID: 6567676274134479327, guid: d157fd7620cdf5d4e999d6580e715f70,
+        type: 3}
+      propertyPath: _fallenItemOffset.x
+      value: -0.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 6567676274134479327, guid: d157fd7620cdf5d4e999d6580e715f70,
+        type: 3}
+      propertyPath: _fallenItemOffset.y
+      value: 1.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 6567676274134479327, guid: d157fd7620cdf5d4e999d6580e715f70,
+        type: 3}
+      propertyPath: _fallenItemOffset.z
+      value: 0.25
+      objectReference: {fileID: 0}
     - target: {fileID: 6567676274134479327, guid: d157fd7620cdf5d4e999d6580e715f70,
         type: 3}
       propertyPath: _mainMenuSelectionUI

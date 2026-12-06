@@ -183,6 +183,8 @@ public class GameManager : MonoBehaviour
     [SerializeField] private GameObject _fallenItemUI;
     [SerializeField] private Vector3 _fallenItemOffset = new Vector3(0, 1.5f, 0);
 
+    [SerializeField, UnityEngine.Min(0f)] private float _trayForwardOffset = 0.04f;
+
     [SerializeField]
     private BoxCollider _trollyCollider;
 
@@ -339,7 +341,7 @@ public class GameManager : MonoBehaviour
     private void CreateTray()
     {
         _pTray = ScenarioEnvironmentFactory.CreateHiddenTray(_tray, _hands.LeftDirectTransform.position);
-        _trayController = new TrayController(_pTray, _hands);
+        _trayController = new TrayController(_pTray, _hands, _trayForwardOffset);
     }
 
     /// <summary>

@@ -84,6 +84,8 @@
     <Compile Include="Assets\_Scripts\JobSheetUserInterfaceUpdater.cs" />
     <Compile Include="Assets\_Scripts\JSONLoader.cs" />
     <Compile Include="Assets\_Scripts\ScenarioActionLog.cs" />
+    <Compile Include="Assets\_Scripts\ScenarioReportRules.cs" />
+    <Compile Include="Assets\_Scripts\ScenarioReportController.cs" />
     <Compile Include="Assets\_Scripts\TablePlacementPreview.cs" />
     <Compile Include="Assets\LudicWorlds\DebugPanel\DebugPanel.cs" />
     <Compile Include="Assets\_Scripts\PlacementZoneController.cs" />
