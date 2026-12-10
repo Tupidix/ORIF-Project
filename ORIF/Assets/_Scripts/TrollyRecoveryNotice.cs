@@ -1,23 +1,23 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>Shows the authored dialog at a fixed offset from the trolly, preserving its dimensions.</summary>
+/// <summary>Shows the authored dialog in front of the player, preserving its content and dimensions.</summary>
 public sealed class TrollyRecoveryNotice : MonoBehaviour
 {
     private GameObject _displayRoot;
     private Graphic[] _graphics;
     private RectTransform _visibleAnchor;
-    private Vector3 _offset;
+    private Vector3 _viewOffset;
     private float _hideAt;
 
-    public void Initialize(GameObject dialog, Vector3 offset)
+    public void Initialize(GameObject dialog, Vector3 viewOffset)
     {
         if (_displayRoot != null || dialog == null) return;
         // Use the scene object itself: retain its parent, scale and child layout.
         _displayRoot = dialog;
         _graphics = dialog.GetComponentsInChildren<Graphic>(true);
         _visibleAnchor = _graphics.Length > 0 ? _graphics[0].rectTransform : null;
-        _offset = offset;
+        _viewOffset = viewOffset;
         _displayRoot.SetActive(false);
     }
 
@@ -44,28 +44,27 @@ public sealed class TrollyRecoveryNotice : MonoBehaviour
 
     private void UpdatePose()
     {
-        // Move the visible box, not the distant root pivot, to the trolly-relative position.
+        Camera camera = Camera.main;
+        if (camera == null) return;
+        UpdateOrientation(camera);
+        // Anchor the visible box in camera space, accounting for the authored canvas's offset pivot.
         Vector3 current = _visibleAnchor != null
             ? _visibleAnchor.TransformPoint(_visibleAnchor.rect.center)
             : _displayRoot.transform.position;
-        Vector3 target = transform.position + transform.rotation * _offset;
+        Vector3 target = camera.transform.TransformPoint(_viewOffset);
         _displayRoot.transform.position += target - current;
-        UpdateOrientation();
     }
 
-    private void UpdateOrientation()
+    private void UpdateOrientation(Camera camera)
     {
-        Camera camera = Camera.main;
-        if (camera != null && _graphics != null)
+        if (_graphics != null)
         {
             // The authored root/canvas pivots need not coincide with the visible dialog.
             // Rotate the actual graphics in place, not the distant root or empty canvas.
             foreach (Graphic graphic in _graphics)
             {
                 if (graphic == null) continue;
-                Vector3 direction = graphic.transform.position - camera.transform.position;
-                if (direction.sqrMagnitude > 0.000001f)
-                    graphic.transform.rotation = Quaternion.LookRotation(direction);
+                graphic.transform.rotation = camera.transform.rotation;
             }
         }
     }

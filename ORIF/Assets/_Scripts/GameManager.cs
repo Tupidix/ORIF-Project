@@ -181,7 +181,7 @@ public class GameManager : MonoBehaviour
     [SerializeField] private Notification notification;
 
     [SerializeField] private GameObject _fallenItemUI;
-    [SerializeField] private Vector3 _fallenItemOffset = new Vector3(0, 1.5f, 0);
+    [SerializeField] private Vector3 _fallenItemViewOffset = new Vector3(0, -0.15f, 1.5f);
 
     [SerializeField, UnityEngine.Min(0f)] private float _trayForwardOffset = 0.04f;
 
@@ -1031,7 +1031,7 @@ public class GameManager : MonoBehaviour
         var recoveryNotice = pTrolly.GetComponent<TrollyRecoveryNotice>();
         if (recoveryNotice == null)
             recoveryNotice = pTrolly.AddComponent<TrollyRecoveryNotice>();
-        recoveryNotice.Initialize(_fallenItemUI, _fallenItemOffset);
+        recoveryNotice.Initialize(_fallenItemUI, _fallenItemViewOffset);
         foreach (var group in _instantiatedCutleriesPrefabsOnTrolly.Values)
         {
             foreach (var interactable in group.GetComponentsInChildren<XRGrabInteractable>(true))

@@ -42,7 +42,7 @@ public class TrayCollider : MonoBehaviour
     private int FindFreeSlot()
     {
         if (slots == null) return -1;
-        for (int i = 0; i < slots.Count; i++)
+        for (int i = slots.Count - 1; i >= 0; i--)
             if (slots[i] != null && !_occupied.Contains(i)) return i;
         return -1;
     }
