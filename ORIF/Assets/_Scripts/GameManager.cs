@@ -38,6 +38,9 @@ public class GameManager : MonoBehaviour
 
     public void NotifyBadGrip() => _badGripFeedback.ShowCutlery();
 
+    public bool TryGetGripPosition(Transform interactor, out Vector3 position)
+        => _hands.TryGetPinchPosition(interactor, out position);
+
     #region VARIABLES
 
     // UI Elements

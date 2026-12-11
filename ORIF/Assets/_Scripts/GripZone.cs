@@ -1,11 +1,15 @@
 using UnityEngine;
 
-/// <summary>Local-space volume describing an allowed grip, independent of physics colliders.</summary>
+/// <summary>Local-space forbidden grip volume, independent of physics colliders.</summary>
 [DisallowMultipleComponent]
+[AddComponentMenu("ORIF/Forbidden Grip Zone")]
 public sealed class GripZone : MonoBehaviour
 {
+    [Header("Forbidden grip area")]
+    [Tooltip("Center of the forbidden area in the object's local space.")]
     [SerializeField] private Vector3 _center;
-    [SerializeField] private Vector3 _size = new Vector3(0.04f, 0.08f, 0.04f);
+    [Tooltip("Size of the forbidden area. Points outside this box are allowed.")]
+    [SerializeField] private Vector3 _size = new Vector3(0.03f, 0.055f, 0.025f);
 
     public bool Contains(Vector3 worldPoint)
     {
@@ -22,9 +26,9 @@ public sealed class GripZone : MonoBehaviour
         Matrix4x4 previousMatrix = Gizmos.matrix;
         Color previousColor = Gizmos.color;
         Gizmos.matrix = transform.localToWorldMatrix;
-        Gizmos.color = new Color(0.2f, 1f, 0.3f, 0.2f);
+        Gizmos.color = new Color(1f, 0.2f, 0.2f, 0.2f);
         Gizmos.DrawCube(_center, _size);
-        Gizmos.color = Color.green;
+        Gizmos.color = Color.red;
         Gizmos.DrawWireCube(_center, _size);
         Gizmos.matrix = previousMatrix;
         Gizmos.color = previousColor;

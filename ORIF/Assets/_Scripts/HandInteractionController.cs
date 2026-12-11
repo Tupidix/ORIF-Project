@@ -41,6 +41,43 @@ public sealed class HandInteractionController
     public bool TryGetLeftPalmPose(out Pose worldPose)
     {
         worldPose = default;
+        RefreshHandSubsystem();
+        if (_handSubsystem == null || !_handSubsystem.leftHand.isTracked || _trackingSpace == null)
+            return false;
+
+        // Follow the palm center directly, independently of disabled interactor transforms.
+        if (!_handSubsystem.leftHand.GetJoint(XRHandJointID.Palm).TryGetPose(out Pose pose))
+            return false;
+        worldPose = new Pose(_trackingSpace.TransformPoint(pose.position),
+            _trackingSpace.rotation * pose.rotation);
+        return true;
+    }
+
+    public bool TryGetPinchPosition(Transform interactor, out Vector3 worldPosition)
+    {
+        worldPosition = default;
+        RefreshHandSubsystem();
+        if (_handSubsystem == null || _trackingSpace == null || interactor == null) return false;
+        bool left = BelongsTo(interactor, _leftInteractors);
+        if (!left && !BelongsTo(interactor, _rightInteractors)) return false;
+        XRHand hand = left ? _handSubsystem.leftHand : _handSubsystem.rightHand;
+        if (!hand.isTracked ||
+            !hand.GetJoint(XRHandJointID.ThumbTip).TryGetPose(out Pose thumb) ||
+            !hand.GetJoint(XRHandJointID.IndexTip).TryGetPose(out Pose index)) return false;
+        worldPosition = _trackingSpace.TransformPoint((thumb.position + index.position) * 0.5f);
+        return true;
+    }
+
+    private static bool BelongsTo(Transform interactor, GameObject[] configured)
+    {
+        foreach (GameObject candidate in configured)
+            if (candidate != null && (interactor == candidate.transform || interactor.IsChildOf(candidate.transform)))
+                return true;
+        return false;
+    }
+
+    private void RefreshHandSubsystem()
+    {
         if (_handSubsystem == null || !_handSubsystem.running)
         {
             _handSubsystem = null;
@@ -52,15 +89,6 @@ public sealed class HandInteractionController
                 break;
             }
         }
-        if (_handSubsystem == null || !_handSubsystem.leftHand.isTracked || _trackingSpace == null)
-            return false;
-
-        // Follow the palm center directly, independently of disabled interactor transforms.
-        if (!_handSubsystem.leftHand.GetJoint(XRHandJointID.Palm).TryGetPose(out Pose pose))
-            return false;
-        worldPose = new Pose(_trackingSpace.TransformPoint(pose.position),
-            _trackingSpace.rotation * pose.rotation);
-        return true;
     }
 
     private static void SetInteractors(GameObject[] interactors, bool active, bool keepDirectEnabled)
