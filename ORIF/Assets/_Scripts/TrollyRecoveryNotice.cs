@@ -15,6 +15,7 @@ public sealed class TrollyRecoveryNotice : MonoBehaviour
         if (_displayRoot != null || dialog == null) return;
         // Use the scene object itself: retain its parent, scale and child layout.
         _displayRoot = dialog;
+        NoticeForeground.Apply(dialog);
         _graphics = dialog.GetComponentsInChildren<Graphic>(true);
         _visibleAnchor = _graphics.Length > 0 ? _graphics[0].rectTransform : null;
         _viewOffset = viewOffset;

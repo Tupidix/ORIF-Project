@@ -30,6 +30,13 @@ public class GameManager : MonoBehaviour
     }
 
     private GameState _gameState;
+    private BadGripFeedback _badGripFeedback;
+
+    public bool RequiresCorrectGrip => _gameState == GameState.PlayScenario && !gameEnded &&
+        _pauseController != null && !_pauseController.IsOpen && _selectedScenario != null &&
+        (_selectedScenario.mode == Scenario.Mode.Learning || _selectedScenario.mode == Scenario.Mode.Training);
+
+    public void NotifyBadGrip() => _badGripFeedback.ShowCutlery();
 
     #region VARIABLES
 
@@ -197,6 +204,8 @@ public class GameManager : MonoBehaviour
         InitializeReferences();
         InitializeInteractors();
         InitializeScenarioAndMenus();
+        _badGripFeedback = gameObject.AddComponent<BadGripFeedback>();
+        _badGripFeedback.Initialize();
         if (_fallenItemUI != null)
             _fallenItemUI.SetActive(false);
     }
@@ -350,6 +359,7 @@ public class GameManager : MonoBehaviour
     /// <param name="newState">The target game state to transition to.</param>
     private void NextState(GameState newState)
     {
+        if (_badGripFeedback != null) _badGripFeedback.Hide();
         _gameState = newState;
         _gameStateRef = _gameState;
         print("-> GameManager::NextState()");
